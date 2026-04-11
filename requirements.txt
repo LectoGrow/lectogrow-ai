@@ -1,0 +1,33 @@
+# Core
+fastapi>=0.115.0
+uvicorn[standard]>=0.34.0
+python-dotenv>=1.1.0
+pydantic>=2.11.0
+pydantic-settings>=2.9.0
+
+# Supabase
+supabase>=2.15.0
+
+# OpenAI
+openai>=1.78.0
+
+# LangChain (제한적 사용: 청크 분할 + 프롬프트 관리)
+langchain>=0.3.0
+langchain-openai>=0.3.0
+langchain-text-splitters>=0.3.0
+
+# 슬라이드 처리
+pdf2image>=1.17.0
+python-pptx>=1.0.0
+Pillow>=11.0.0
+
+# 파일 처리
+python-multipart>=0.0.20
+aiofiles>=24.0.0
+
+# Testing
+pytest>=8.3.0
+pytest-asyncio>=0.25.0
+httpx>=0.28.0
+pytest-mock>=3.14.0
+

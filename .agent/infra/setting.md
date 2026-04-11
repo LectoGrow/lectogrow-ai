@@ -357,16 +357,15 @@ open http://localhost:8000/docs
 
 ## 📌 FastAPI 코드 ↔ DB 스키마 정합성 TODO
 
-> 현재 FastAPI 코드(`pipeline.py`, `lectures.py`)가 이전 스키마 기준으로 작성되어 있습니다.
-> 아래 항목을 수정해야 실제 DB 연동 시 에러가 발생하지 않습니다.
+> ✅ 아래 항목 모두 수정 완료 (2026-04-11)
 
-| 파일 | 수정 사항 |
-|------|----------|
-| `app/routers/lectures.py` | Storage 버킷명: `lecture-files` → `lecture-audio` / `lecture-slides`로 분리 |
-| `app/services/pipeline.py` | `coverage_results.detail`: 문자열 → `{"text": "..."}` JSON 객체로 변환 |
-| `app/services/pipeline.py` | `delivery_results.detail`: 문자열 → `{"text": "..."}` JSON 객체로 변환 |
-| `app/services/pipeline.py` | `delivery_results.timestamp_*`: float → `int()` 변환 |
-| `app/services/pipeline.py` | `slide_analyses` 테이블에 슬라이드 인식 결과 저장 로직 추가 |
+| 파일 | 수정 사항 | 상태 |
+|------|----------|:----:|
+| `app/routers/lectures.py` | Storage 버킷명: `lecture-files` → `lecture-audio` / `lecture-slides`로 분리 | ✅ |
+| `app/services/pipeline.py` | `coverage_results.detail`: 문자열 → `{"text": "..."}` JSONB 객체로 변환 | ✅ |
+| `app/services/pipeline.py` | `delivery_results.detail`: 문자열 → `{"text": "..."}` JSONB 객체로 변환 | ✅ |
+| `app/services/pipeline.py` | `delivery_results.timestamp_*`: float → `int()` 변환 | ✅ |
+| `app/services/pipeline.py` | `slide_analyses` 테이블에 슬라이드 인식 결과 저장 로직 추가 | ✅ |
 
 ---
 
