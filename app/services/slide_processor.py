@@ -108,7 +108,7 @@ class SlideProcessor:
             return image
         ratio = VISION_MAX_PX / max_dim
         new_size = (int(w * ratio), int(h * ratio))
-        return image.resize(new_size, Image.LANCZOS)
+        return image.resize(new_size, Image.Resampling.LANCZOS)
 
     @staticmethod
     def _image_to_base64(image: Image.Image) -> str:

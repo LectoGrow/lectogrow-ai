@@ -1,6 +1,6 @@
 import io
 import os
-from app.models.transcription import TranscriptionResult, TranscriptionSegment
+from app.models.transcription import TranscriptionResult
 
 SUPPORTED_AUDIO_FORMATS = {".mp3", ".mp4"}
 
@@ -39,22 +39,12 @@ class TranscriptionService:
         response = self._client.audio.transcriptions.create(
             model="gpt-4o-transcribe",
             file=audio_file,
-            response_format="verbose_json",
-            timestamp_granularities=["segment"],
+            response_format="json",
         )
 
-        # 세그먼트 변환 + 무음 구간 필터링
-        segments = []
-        for seg in (response.segments or []):
-            segment = TranscriptionSegment(
-                start=seg.start,
-                end=seg.end,
-                text=seg.text,
-            )
-            segments.append(segment)
-
+        # gpt-4o-transcribe는 verbose_json을 지원하지 않으므로 세그먼트 없이 반환
         return TranscriptionResult(
             text=response.text,
-            segments=segments,
+            segments=[],
         )
 
