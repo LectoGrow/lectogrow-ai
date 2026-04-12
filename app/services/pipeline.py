@@ -1,3 +1,4 @@
+import io
 import logging
 from typing import Any, Optional
 
@@ -35,6 +36,7 @@ class AnalysisPipeline:
         slide_bytes: bytes,
         slide_file_name: str,
         lecture_id: str | None = None,
+        user_id: str | None = None,
     ) -> PipelineResult:
         """
         전체 분석 파이프라인을 실행한다.
@@ -45,6 +47,7 @@ class AnalysisPipeline:
             slide_bytes: 슬라이드 파일 바이트
             slide_file_name: 슬라이드 파일명
             lecture_id: (선택) 강의 ID — DB 상태 업데이트 시 사용
+            user_id: (선택) 사용자 ID — slide-images Storage 경로에 사용
 
         Returns:
             PipelineResult: 전체 분석 결과
@@ -61,9 +64,9 @@ class AnalysisPipeline:
                 file_name=audio_file_name,
             )
 
-            # Step 2: 슬라이드 처리
+            # Step 2: 슬라이드 처리 (이미지도 함께 보관)
             logger.info("슬라이드 처리 시작")
-            slide_contents = await self._slide.process(
+            slide_contents, slide_images = await self._slide.process_with_images(
                 file_bytes=slide_bytes,
                 file_name=slide_file_name,
             )
@@ -109,6 +112,7 @@ class AnalysisPipeline:
             result = PipelineResult(
                 transcription=transcription,
                 slide_contents=slide_contents,
+                slide_images=slide_images,
                 coverage_results=coverage_results,
                 delivery_results=delivery_results,
                 suggestion_results=suggestion_results,
@@ -116,7 +120,7 @@ class AnalysisPipeline:
 
             # DB에 결과 저장 + 상태 업데이트: completed
             if lecture_id and self._db:
-                self._save_results(lecture_id, result)
+                self._save_results(lecture_id, result, user_id=user_id)
                 self._update_status(lecture_id, "completed")
 
             logger.info("파이프라인 완료")
@@ -135,7 +139,7 @@ class AnalysisPipeline:
             {"status": status}
         ).eq("id", lecture_id).execute()
 
-    def _save_results(self, lecture_id: str, result: PipelineResult) -> None:
+    def _save_results(self, lecture_id: str, result: PipelineResult, user_id: str | None = None) -> None:
         """분석 결과를 DB에 저장한다. (스키마: .agent/db/plan.md 기준)"""
         # 전사 결과 저장
         if result.transcription:
@@ -148,16 +152,27 @@ class AnalysisPipeline:
                 ] if hasattr(result.transcription, 'segments') else [],
             }).execute()
 
-        # 슬라이드 인식 결과 저장 (slide_analyses 테이블)
-        for sc in (result.slide_contents or []):
+        # 슬라이드 인식 결과 저장 + 이미지 업로드 (slide_analyses 테이블)
+        for idx, sc in enumerate(result.slide_contents or []):
             slide_number = sc.slide_number if hasattr(sc, 'slide_number') else 0
             content = sc.content if hasattr(sc, 'content') else ""
-            # TODO: [INFRA] slide-images 버킷에 실제 PNG를 업로드하고 URL을 저장
-            image_url = f"slides/{lecture_id}/slide_{slide_number}.png"
+
+            # Storage key: {user_id}/{lecture_id}/slide_001.png
+            image_key = f"{user_id}/{lecture_id}/slide_{slide_number:03d}.png"
+
+            # slide-images 버킷에 실제 PNG 업로드
+            if result.slide_images and idx < len(result.slide_images):
+                buf = io.BytesIO()
+                result.slide_images[idx].save(buf, format="PNG")
+                try:
+                    self._db.storage.from_("slide-images").upload(image_key, buf.getvalue())
+                except Exception as e:
+                    logger.warning(f"슬라이드 이미지 업로드 실패: {e}")
+
             self._db.table("slide_analyses").insert({
                 "lecture_id": lecture_id,
                 "slide_number": slide_number,
-                "image_url": image_url,
+                "image_url": image_key,
                 "recognized_content": content,
             }).execute()
 
@@ -190,4 +205,3 @@ class AnalysisPipeline:
                 "suggestion_type": sr.suggestion_type.value if hasattr(sr, 'suggestion_type') else str(sr.suggestion_type),
                 "content": sr.content if hasattr(sr, 'content') else "",
             }).execute()
-

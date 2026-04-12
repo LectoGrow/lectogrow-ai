@@ -18,8 +18,8 @@ class TestAnalysisPipeline:
         ))
 
         mock_slide_svc = MagicMock()
-        mock_slide_svc.process = AsyncMock(side_effect=lambda **kw: (
-            call_order.append("slide") or [MagicMock(slide_number=1, content="내용")]
+        mock_slide_svc.process_with_images = AsyncMock(side_effect=lambda **kw: (
+            call_order.append("slide") or ([MagicMock(slide_number=1, content="내용")], [MagicMock()])
         ))
 
         mock_coverage_svc = MagicMock()
@@ -65,8 +65,8 @@ class TestAnalysisPipeline:
         )
 
         mock_slide_svc = MagicMock()
-        mock_slide_svc.process = AsyncMock(
-            return_value=[MagicMock(slide_number=1, content="내용")]
+        mock_slide_svc.process_with_images = AsyncMock(
+            return_value=([MagicMock(slide_number=1, content="내용")], [MagicMock()])
         )
 
         mock_coverage_svc = MagicMock()
@@ -110,7 +110,7 @@ class TestAnalysisPipeline:
         )
 
         mock_slide_svc = MagicMock()
-        mock_slide_svc.process = AsyncMock(return_value=[])
+        mock_slide_svc.process_with_images = AsyncMock(return_value=([], []))
 
         mock_coverage_svc = MagicMock()
         mock_coverage_svc.analyze = AsyncMock(return_value=[])
@@ -164,4 +164,3 @@ class TestAnalysisPipeline:
                 slide_bytes=b"slide",
                 slide_file_name="test.pdf",
             )
-

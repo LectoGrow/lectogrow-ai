@@ -1,12 +1,17 @@
 import base64
 import io
 import os
+import logging
+import subprocess
+import tempfile
 from PIL import Image
 from pdf2image import convert_from_bytes
 from app.models.analysis import SlideContent
 
 SUPPORTED_SLIDE_FORMATS = {".pdf", ".ppt", ".pptx"}
 VISION_MAX_PX = 768
+
+logger = logging.getLogger(__name__)
 
 
 class SlideProcessor:
@@ -82,6 +87,17 @@ class SlideProcessor:
             results.append(result)
         return results
 
+    async def process_with_images(
+        self, file_bytes: bytes, file_name: str
+    ) -> tuple[list[SlideContent], list[Image.Image]]:
+        """전체 파이프라인 + 원본 이미지 리스트 반환 (slide-images 업로드용)"""
+        images = self.convert_to_images(file_bytes, file_name)
+        results = []
+        for idx, img in enumerate(images):
+            result = await self.recognize_slide(image=img, slide_number=idx + 1)
+            results.append(result)
+        return results, images
+
     # ── 내부 유틸 ──────────────────────────────────────
 
     def _resize_for_vision(self, image: Image.Image) -> Image.Image:
@@ -105,17 +121,43 @@ class SlideProcessor:
     def _pptx_to_images(file_bytes: bytes) -> list[Image.Image]:
         """
         PPTX → 페이지별 이미지 변환.
-        python-pptx는 네이티브 렌더링을 지원하지 않으므로
-        슬라이드 수만큼 플레이스홀더 이미지를 생성한다.
-        실제 프로덕션에서는 LibreOffice CLI 변환을 사용한다.
+        LibreOffice headless가 설치되어 있으면 실제 렌더링, 없으면 플레이스홀더.
         """
-        # TODO: [INFRA] LibreOffice headless 변환으로 교체
+        try:
+            return SlideProcessor._pptx_via_libreoffice(file_bytes)
+        except (FileNotFoundError, RuntimeError, OSError) as e:
+            logger.warning(f"LibreOffice 변환 실패, 플레이스홀더 사용: {e}")
+            return SlideProcessor._pptx_placeholder(file_bytes)
+
+    @staticmethod
+    def _pptx_via_libreoffice(file_bytes: bytes) -> list[Image.Image]:
+        """PPTX → LibreOffice headless → PDF → pdf2image → PIL Image 리스트"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pptx_path = os.path.join(tmpdir, "input.pptx")
+            with open(pptx_path, "wb") as f:
+                f.write(file_bytes)
+
+            result = subprocess.run(
+                ["libreoffice", "--headless", "--convert-to", "pdf",
+                 "--outdir", tmpdir, pptx_path],
+                capture_output=True, timeout=120,
+            )
+            if result.returncode != 0:
+                raise RuntimeError(f"LibreOffice 변환 실패: {result.stderr.decode()}")
+
+            pdf_path = os.path.join(tmpdir, "input.pdf")
+            if not os.path.exists(pdf_path):
+                raise RuntimeError("LibreOffice PDF 변환 결과 파일을 찾을 수 없습니다")
+
+            with open(pdf_path, "rb") as f:
+                return list(convert_from_bytes(f.read()))
+
+    @staticmethod
+    def _pptx_placeholder(file_bytes: bytes) -> list[Image.Image]:
+        """폴백: 슬라이드 수만큼 빈 이미지 생성"""
         from pptx import Presentation
         prs = Presentation(io.BytesIO(file_bytes))
-        images = []
-        for slide in prs.slides:
-            # 슬라이드를 빈 이미지로 생성 (실제로는 렌더링 필요)
-            img = Image.new("RGB", (VISION_MAX_PX, int(VISION_MAX_PX * 0.75)), (255, 255, 255))
-            images.append(img)
-        return images
-
+        return [
+            Image.new("RGB", (VISION_MAX_PX, int(VISION_MAX_PX * 0.75)), (255, 255, 255))
+            for _ in prs.slides
+        ]

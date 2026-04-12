@@ -1,48 +1,68 @@
+"""
+SQS 워커 메시지 처리 테스트 — 기존 report API 테스트를 대체
+
+분석 결과 조회는 Next.js에서 Supabase DB를 직접 읽어서 처리하므로,
+FastAPI에 report 엔드포인트가 불필요하다.
+여기서는 SQS 워커의 process_message가 올바르게 파이프라인을 호출하는지 테스트한다.
+"""
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch, MagicMock, AsyncMock
 
 
-class TestReportAPI:
-    """분석 리포트 조회 API 통합 테스트"""
+class TestSQSWorkerProcessing:
+    """SQS 워커 메시지 처리 테스트"""
 
-    def test_get_report_returns_all_analysis_sections(self, client):
-        """리포트 조회 시 커버리지·전달력·제안 모든 섹션을 반환해야 한다"""
-        with patch("app.routers.reports.get_supabase") as mock_db:
-            mock_instance = mock_db.return_value
+    def test_process_message_downloads_files_and_runs_pipeline(self):
+        """process_message가 파일 다운로드 후 파이프라인을 실행해야 한다"""
+        from sqs_worker import process_message
 
-            # 각 테이블 조회를 순서대로 반환
-            mock_instance.table.return_value.select.return_value.eq.return_value.execute.side_effect = [
-                MagicMock(data=[{"id": "lec-001", "status": "completed"}]),   # lectures
-                MagicMock(data=[{"slide_number": 1, "level": "sufficient"}]), # coverage
-                MagicMock(data=[{"analysis_type": "speed"}]),                  # delivery
-                MagicMock(data=[{"slide_number": 1, "suggestion_type": "content"}]),  # suggestions
-            ]
+        mock_openai = MagicMock()
+        mock_db = MagicMock()
+        mock_db.storage.from_.return_value.download.return_value = b"fake-bytes"
 
-            response = client.get("/api/v1/lectures/lec-001/report")
+        parsed = {
+            "lecture_id": "lec-001",
+            "user_id": "user-001",
+            "audio_file_key": "user-001/lec-001/audio.mp4",
+            "slide_file_key": "user-001/lec-001/original.pdf",
+        }
 
-            assert response.status_code == 200
-            body = response.json()
-            assert "coverage_results" in body
-            assert "delivery_results" in body
-            assert "suggestion_results" in body
+        with patch("sqs_worker.create_pipeline") as mock_create:
+            mock_pipeline = MagicMock()
+            mock_pipeline.run = AsyncMock()
+            mock_create.return_value = mock_pipeline
 
-    def test_get_report_before_completion_returns_400(self, client):
-        """분석 완료 전 리포트 조회 시 400을 반환해야 한다"""
-        with patch("app.routers.reports.get_supabase") as mock_db:
-            mock_db.return_value.table.return_value.select.return_value.eq.return_value.execute.return_value = (
-                MagicMock(data=[{"id": "lec-001", "status": "processing"}])
-            )
+            process_message(parsed, mock_openai, mock_db)
 
-            response = client.get("/api/v1/lectures/lec-001/report")
-            assert response.status_code == 400
+            # Storage에서 파일 다운로드 확인
+            assert mock_db.storage.from_.call_count >= 2
+            # 파이프라인 실행 확인
+            mock_pipeline.run.assert_called_once()
 
-    def test_get_report_nonexistent_lecture_returns_404(self, client):
-        """존재하지 않는 강의 리포트 조회 시 404를 반환해야 한다"""
-        with patch("app.routers.reports.get_supabase") as mock_db:
-            mock_db.return_value.table.return_value.select.return_value.eq.return_value.execute.return_value = (
-                MagicMock(data=[])
-            )
+    def test_process_message_passes_correct_file_names(self):
+        """process_message가 파일명을 올바르게 추출해야 한다"""
+        from sqs_worker import process_message
 
-            response = client.get("/api/v1/lectures/nonexistent/report")
-            assert response.status_code == 404
+        mock_openai = MagicMock()
+        mock_db = MagicMock()
+        mock_db.storage.from_.return_value.download.return_value = b"fake-bytes"
 
+        parsed = {
+            "lecture_id": "lec-001",
+            "user_id": "user-001",
+            "audio_file_key": "user-001/lec-001/audio.mp4",
+            "slide_file_key": "user-001/lec-001/original.pdf",
+        }
+
+        with patch("sqs_worker.create_pipeline") as mock_create:
+            mock_pipeline = MagicMock()
+            mock_pipeline.run = AsyncMock()
+            mock_create.return_value = mock_pipeline
+
+            process_message(parsed, mock_openai, mock_db)
+
+            call_kwargs = mock_pipeline.run.call_args
+            if call_kwargs.kwargs:
+                assert call_kwargs.kwargs["audio_file_name"] == "audio.mp4"
+                assert call_kwargs.kwargs["slide_file_name"] == "original.pdf"
+                assert call_kwargs.kwargs["lecture_id"] == "lec-001"

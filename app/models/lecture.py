@@ -12,9 +12,8 @@ class LectureStatus(str, Enum):
 
 
 class LectureCreateRequest(BaseModel):
-    """강의 생성 요청 스키마"""
+    """강의 생성 요청 스키마 (미사용 — HTTP 라우터 제거됨, 참조용으로만 유지)"""
     title: str = Field(..., min_length=1, description="강의 제목")
-    # TODO: [INFRA] Clerk 인증 미들웨어 추가 후 user_id 파라미터 제거
     user_id: str = Field(..., min_length=1, description="사용자 ID")
 
 

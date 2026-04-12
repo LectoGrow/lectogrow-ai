@@ -68,9 +68,12 @@ class PipelineResult(BaseModel):
     """전체 분석 파이프라인 결과"""
     transcription: Any = Field(None, description="전사 결과")
     slide_contents: list[SlideContent] | list[Any] | None = Field(None, description="슬라이드 인식 결과")
+    slide_images: Any = Field(None, description="슬라이드 이미지 (PIL Image 리스트)")
     coverage_results: list[CoverageResult] | list[Any] | None = Field(None, description="커버리지 분석 결과")
     delivery_results: list[DeliveryResult] | list[Any] | None = Field(None, description="전달력 분석 결과")
     suggestion_results: list[SuggestionResult] | list[Any] | None = Field(None, description="보강 제안 결과")
+
+    model_config = {"arbitrary_types_allowed": True}
 
 
 # ── 리포트 응답 ─────────────────────────────────
