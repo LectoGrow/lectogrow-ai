@@ -2,7 +2,7 @@ import io
 import os
 from app.models.transcription import TranscriptionResult
 
-SUPPORTED_AUDIO_FORMATS = {".mp3", ".mp4"}
+SUPPORTED_AUDIO_FORMATS = {".mp3", ".m4a"}
 
 
 class TranscriptionService:

@@ -13,7 +13,7 @@ class TestSQSModule:
         message = json.dumps({
             "lectureId": "lec-123",
             "userId": "user-456",
-            "audioFileKey": "user-456/lec-123/audio.mp4",
+            "audioFileKey": "user-456/lec-123/audio.mp3",
             "slideFileKey": "user-456/lec-123/original.pdf",
         })
 
@@ -22,7 +22,7 @@ class TestSQSModule:
         assert result == {
             "lecture_id": "lec-123",
             "user_id": "user-456",
-            "audio_file_key": "user-456/lec-123/audio.mp4",
+            "audio_file_key": "user-456/lec-123/audio.mp3",
             "slide_file_key": "user-456/lec-123/original.pdf",
         }
 

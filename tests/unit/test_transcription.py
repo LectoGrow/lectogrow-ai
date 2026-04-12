@@ -36,8 +36,8 @@ class TestTranscriptionService:
             await service.transcribe(audio_bytes=b"", file_name="empty.mp3")
 
     @pytest.mark.asyncio
-    async def test_transcribe_supports_mp3_and_mp4(self, mock_openai):
-        """mp3, mp4 파일 형식을 모두 지원해야 한다"""
+    async def test_transcribe_supports_mp3_and_m4a(self, mock_openai):
+        """mp3, m4a 파일 형식을 모두 지원해야 한다"""
         from app.services.transcription import TranscriptionService
 
         mock_response = MagicMock()
@@ -51,9 +51,9 @@ class TestTranscriptionService:
         result_mp3 = await service.transcribe(audio_bytes=b"audio", file_name="test.mp3")
         assert result_mp3.text == "테스트"
 
-        # mp4
-        result_mp4 = await service.transcribe(audio_bytes=b"audio", file_name="test.mp4")
-        assert result_mp4.text == "테스트"
+        # m4a
+        result_m4a = await service.transcribe(audio_bytes=b"audio", file_name="test.m4a")
+        assert result_m4a.text == "테스트"
 
     @pytest.mark.asyncio
     async def test_transcribe_rejects_unsupported_format(self, mock_openai):

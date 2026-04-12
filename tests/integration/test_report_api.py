@@ -23,7 +23,7 @@ class TestSQSWorkerProcessing:
         parsed = {
             "lecture_id": "lec-001",
             "user_id": "user-001",
-            "audio_file_key": "user-001/lec-001/audio.mp4",
+            "audio_file_key": "user-001/lec-001/audio.mp3",
             "slide_file_key": "user-001/lec-001/original.pdf",
         }
 
@@ -50,7 +50,7 @@ class TestSQSWorkerProcessing:
         parsed = {
             "lecture_id": "lec-001",
             "user_id": "user-001",
-            "audio_file_key": "user-001/lec-001/audio.mp4",
+            "audio_file_key": "user-001/lec-001/audio.mp3",
             "slide_file_key": "user-001/lec-001/original.pdf",
         }
 
@@ -63,6 +63,6 @@ class TestSQSWorkerProcessing:
 
             call_kwargs = mock_pipeline.run.call_args
             if call_kwargs.kwargs:
-                assert call_kwargs.kwargs["audio_file_name"] == "audio.mp4"
+                assert call_kwargs.kwargs["audio_file_name"] == "audio.mp3"
                 assert call_kwargs.kwargs["slide_file_name"] == "original.pdf"
                 assert call_kwargs.kwargs["lecture_id"] == "lec-001"

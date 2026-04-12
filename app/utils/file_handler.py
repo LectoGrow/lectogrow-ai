@@ -2,7 +2,7 @@
 
 import os
 
-SUPPORTED_AUDIO_EXTENSIONS = {".mp3", ".mp4"}
+SUPPORTED_AUDIO_EXTENSIONS = {".mp3", ".m4a"}
 SUPPORTED_SLIDE_EXTENSIONS = {".pdf", ".ppt", ".pptx"}
 
 

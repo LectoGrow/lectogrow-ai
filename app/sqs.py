@@ -6,7 +6,7 @@ Next.js에서 전송한 SQS 메시지를 수신하여 분석 파이프라인을 
 {
     "lectureId": "uuid-string",
     "userId": "clerk-user-id",
-    "audioFileKey": "user-id/lecture-id/audio.mp4",
+    "audioFileKey": "user-id/lecture-id/audio.mp3",
     "slideFileKey": "user-id/lecture-id/original.pdf"
 }
 """

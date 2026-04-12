@@ -19,7 +19,7 @@ class TestSQSMessageParsing:
         message = json.dumps({
             "lectureId": "lec-001",
             "userId": "user-001",
-            "audioFileKey": "user-001/lec-001/audio.mp4",
+            "audioFileKey": "user-001/lec-001/audio.mp3",
             "slideFileKey": "user-001/lec-001/original.pdf",
         })
 
@@ -27,7 +27,7 @@ class TestSQSMessageParsing:
 
         assert parsed["lecture_id"] == "lec-001"
         assert parsed["user_id"] == "user-001"
-        assert parsed["audio_file_key"] == "user-001/lec-001/audio.mp4"
+        assert parsed["audio_file_key"] == "user-001/lec-001/audio.mp3"
         assert parsed["slide_file_key"] == "user-001/lec-001/original.pdf"
 
     def test_parse_sqs_message_raises_on_missing_fields(self):
